@@ -43,7 +43,8 @@
 	"Hooks": {
 		"UserEffectiveGroups": "Permissions",
 		"UserIsBot": "Permissions",
-		"UserGroupsChanged": "CacheInvalidation"
+		"UserGroupsChanged": "CacheInvalidation",
+		"SpecialListusersQueryInfo": "Permissions"
 	},
 	"config_prefix": "wgGlobalPermissions",
 	"config": {

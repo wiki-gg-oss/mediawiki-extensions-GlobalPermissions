@@ -48,6 +48,10 @@ class GlobalPermissionsRegistry {
         return $this->wanObjectCache->makeGlobalKey( 'globalpermissions', 1, $shareName, $userId );
     }
 
+    public function getSources(): array {
+        return $this->options->get( 'GlobalPermissionsDatabases' );
+    }
+
     public function getGroupsForUserId( int $userId ): array {
         $results = [];
 

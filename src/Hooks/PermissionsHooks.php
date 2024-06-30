@@ -2,11 +2,13 @@
 namespace MediaWiki\Extension\GlobalPermissions\Hooks;
 
 use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
+use MediaWiki\Pager\UsersPager;
 use User;
 
 final class PermissionsHooks implements
     \MediaWiki\User\Hook\UserEffectiveGroupsHook,
-	\MediaWiki\User\Hook\UserIsBotHook
+	\MediaWiki\User\Hook\UserIsBotHook,
+	\MediaWiki\Hook\SpecialListusersQueryInfoHook
 {
 	private GlobalPermissionsRegistry $registry;
 
@@ -41,5 +43,30 @@ final class PermissionsHooks implements
 				}
 			}
 		}
+	}
+
+	/**
+	 * @param UsersPager $pager The UsersPager instance
+	 * @param array &$query The query array to be returned
+	 * @return bool|void True or no return value to continue or false to abort
+	 */
+	public function onSpecialListusersQueryInfo( $pager, &$query ) {
+		foreach ( $this->registry->getSources() as $sourceDb => $info ) {
+			$tableRef = "$sourceDb.user_groups";
+			$tableAlias = "ug_$sourceDb";
+			$query['tables'][$tableAlias] = $tableRef;
+			$query['join_conds'][$tableAlias] = [
+				'LEFT JOIN',
+				"user_id = $tableAlias.ug_user"
+			];
+
+			// If there is a group condition, rewrite it to account for the global groups
+			if ( isset( $query['conds']['ug_group'] ) && in_array( $pager->requestedGroup, $info ) ) {
+				$group = $pager->getDatabase()->addQuotes( $pager->requestedGroup );
+				$query['conds'][] .= " OR ( $tableAlias.ug_group = $group )";
+			}
+		}
+
+		return true;
 	}
 }
