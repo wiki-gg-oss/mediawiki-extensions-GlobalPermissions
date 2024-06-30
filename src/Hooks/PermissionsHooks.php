@@ -4,11 +4,14 @@ namespace MediaWiki\Extension\GlobalPermissions\Hooks;
 use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
 use MediaWiki\Pager\UsersPager;
 use User;
+use Wikimedia\Rdbms\IDatabase;
+use Wikimedia\Rdbms\IReadableDatabase;
 
 final class PermissionsHooks implements
     \MediaWiki\User\Hook\UserEffectiveGroupsHook,
 	\MediaWiki\User\Hook\UserIsBotHook,
-	\MediaWiki\Hook\SpecialListusersQueryInfoHook
+	\MediaWiki\Hook\SpecialListusersQueryInfoHook,
+	\MediaWiki\Hook\UsersPagerDoBatchLookupsHook
 {
 	private GlobalPermissionsRegistry $registry;
 
@@ -67,6 +70,22 @@ final class PermissionsHooks implements
 			}
 		}
 
+		return true;
+	}
+
+	/**
+	 * @param IReadableDatabase $dbr Read-only database handle
+	 * @param int[] $userIds Array of user IDs whose groups we should look up
+	 * @param array &$cache Array of user ID -> (array of internal group name (e.g. 'sysop') ->
+	 *   UserGroupMembership object)
+	 * @param array &$groups Array of group name -> bool true mappings for members of a given user
+	 *   group
+	 * @return bool|void True or no return value to continue or false to abort
+	 */
+	public function onUsersPagerDoBatchLookups( $dbr, $userIds, &$cache, &$groups ) {
+		foreach ( $userIds as $userId ) {
+			// TODO:
+		}
 		return true;
 	}
 }
