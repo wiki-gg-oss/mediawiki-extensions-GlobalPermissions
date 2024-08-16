@@ -54,7 +54,18 @@ final class PermissionsHooks implements
 	 * @return bool|void True or no return value to continue or false to abort
 	 */
 	public function onSpecialListusersQueryInfo( $pager, &$query ) {
+		if ( !isset( $query['conds']['ug_group'] ) ) {
+			return;
+		}
+
+		$group = $pager->getDatabase()->addQuotes( $pager->requestedGroup );
+		$conds = [];
+
 		foreach ( $this->registry->getSources() as $sourceDb => $info ) {
+			if ( !in_array( $pager->requestedGroup, $info ) ) {
+				continue;
+			}
+
 			$tableRef = "$sourceDb.user_groups";
 			$tableAlias = "ug_$sourceDb";
 			$query['tables'][$tableAlias] = $tableRef;
@@ -63,14 +74,22 @@ final class PermissionsHooks implements
 				"user_id = $tableAlias.ug_user"
 			];
 
-			// If there is a group condition, rewrite it to account for the global groups
-			if ( isset( $query['conds']['ug_group'] ) && in_array( $pager->requestedGroup, $info ) ) {
-				$group = $pager->getDatabase()->addQuotes( $pager->requestedGroup );
-				$query['conds'][] .= " OR ( $tableAlias.ug_group = $group )";
-			}
+			$conds[] = "$tableAlias.ug_group = $group";
 		}
 
-		return true;
+		// Rewrite the group condition to account for the global groups
+		if ( !empty( $conds ) ) {
+			unset( $query['conds']['ug_group'] );
+			$query['conds'][] = "user_groups.ug_group = $group OR " . implode( ' OR ', $conds );
+			// We need to also rewrite the ug_expiry condition
+			foreach ( $query['conds'] as $index => &$cond ) {
+				if ( str_starts_with( $cond, 'ug_expiry' ) ) {
+					$query['conds'][] = str_replace( 'ug_expiry', 'user_groups.ug_expiry', $cond );
+					unset( $query['conds'][$index] );
+					break;
+				}
+			}
+		}
 	}
 
 	/**
