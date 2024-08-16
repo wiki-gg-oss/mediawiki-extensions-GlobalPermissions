@@ -4,6 +4,7 @@ namespace MediaWiki\Extension\GlobalPermissions;
 use WANObjectCache;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\MainConfigNames;
+use MediaWiki\WikiMap\WikiMap;
 use User;
 use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\LBFactory;
@@ -18,6 +19,7 @@ class GlobalPermissionsRegistry {
         MainConfigNames::DBname,
         'GlobalPermissionsDatabases',
         'GlobalPermissionsPinnedUsers',
+        'GlobalPermissionsRestrictedGroups',
     ];
 
     private const SHARED_CACHE_TTL = 60 * 2;
@@ -50,6 +52,17 @@ class GlobalPermissionsRegistry {
 
     public function getSources(): array {
         return $this->options->get( 'GlobalPermissionsDatabases' );
+    }
+
+    public function getRestrictedGroups(): array {
+        $thisWikiId = WikiMap::getCurrentWikiId();
+        $dbs = $this->options->get( 'GlobalPermissionsDatabases' );
+        if ( array_key_exists( $thisWikiId, $dbs ) ) {
+            unset( $dbs[$thisWikiId] );
+        }
+        $externals = array_merge( ...array_values( $dbs ) );
+        $restricted = array_intersect( $externals, $this->options->get( 'GlobalPermissionsRestrictedGroups' ) );
+        return $restricted;
     }
 
     public function getGroupsForUserId( int $userId ): array {

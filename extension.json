@@ -45,7 +45,8 @@
 		"UserIsBot": "Permissions",
 		"UserGroupsChanged": "CacheInvalidation",
 		"SpecialListusersQueryInfo": "Permissions",
-		"UsersPagerDoBatchLookups": "Permissions"
+		"UsersPagerDoBatchLookups": "Permissions",
+		"ChangeUserGroups": "Permissions"
 	},
 	"config_prefix": "wgGlobalPermissions",
 	"config": {
@@ -53,6 +54,9 @@
 			"value": []
 		},
 		"PinnedUsers": {
+			"value": []
+		},
+		"RestrictedGroups": {
 			"value": []
 		}
 	},

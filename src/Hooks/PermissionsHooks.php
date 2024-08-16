@@ -11,7 +11,8 @@ final class PermissionsHooks implements
     \MediaWiki\User\Hook\UserEffectiveGroupsHook,
 	\MediaWiki\User\Hook\UserIsBotHook,
 	\MediaWiki\Hook\SpecialListusersQueryInfoHook,
-	\MediaWiki\Hook\UsersPagerDoBatchLookupsHook
+	\MediaWiki\Hook\UsersPagerDoBatchLookupsHook,
+	\MediaWiki\Hook\ChangeUserGroupsHook
 {
 	private GlobalPermissionsRegistry $registry;
 
@@ -106,5 +107,19 @@ final class PermissionsHooks implements
 			// TODO:
 		}
 		return true;
+	}
+
+	/**
+	 * Do not allow anyone to grant restricted groups that are configured to be loaded from another wiki.
+	 *
+	 * @param User $performer The User who will perform the change
+	 * @param User|UserIdentity $user The User whose groups will be changed, for local group changes this is a
+	 *   User class, for interwiki group changes this was a UserRightsProxy until 1.40 and is a UserIdentity since 1.41
+	 * @param array &$add The groups that will be added
+	 * @param array &$remove The groups that will be removed
+	 * @return bool|void True or no return value to continue or false to abort
+	 */
+	public function onChangeUserGroups( $performer, $user, &$add, &$remove ) {
+		$add = array_diff( $add, $this->registry->getRestrictedGroups() );
 	}
 }
