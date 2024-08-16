@@ -4,6 +4,7 @@ namespace MediaWiki\Extension\GlobalPermissions;
 use WANObjectCache;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\MainConfigNames;
+use MediaWiki\User\UserIdentity;
 use MediaWiki\WikiMap\WikiMap;
 use User;
 use Wikimedia\Rdbms\IDatabase;
@@ -103,7 +104,7 @@ class GlobalPermissionsRegistry {
         return array_unique( $results );
     }
 
-    public function getGroupsForUser( User $user ): array {
+    public function getGroupsForUser( UserIdentity $user ): array {
         return $this->getGroupsForUserId( $user->getId() );
     }
 
@@ -112,7 +113,7 @@ class GlobalPermissionsRegistry {
             $userId ) );
     }
 
-    public function purgeLocalCacheForUser( User $user ): void {
+    public function purgeLocalCacheForUser( UserIdentity $user ): void {
         $this->purgeLocalCacheForUserId( $user->getId() );
     }
 }

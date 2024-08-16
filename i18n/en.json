@@ -4,5 +4,6 @@
             "alex4401"
         ]
     },
-    "extglobalpermissions-desc": "Enables global rights management through record sharing with selected wikis."
+    "extglobalpermissions-desc": "Enables global rights management through record sharing with selected wikis.",
+    "extglobalpermissions-globalmemberof": "Network-wide member of:"
 }

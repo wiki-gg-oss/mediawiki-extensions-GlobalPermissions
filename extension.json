@@ -26,6 +26,20 @@
 	"ServiceWiringFiles": [
 		"src/ServiceWiring.php"
 	],
+	"SpecialPages": {
+		"Userrights": {
+			"class": "MediaWiki\\Extension\\GlobalPermissions\\SpecialPages\\SpecialUserRightsGp",
+			"services": [
+				"GlobalPermissions.Registry",
+				"UserGroupManagerFactory",
+				"UserNameUtils",
+				"UserNamePrefixSearch",
+				"UserFactory",
+				"ActorStoreFactory",
+				"WatchlistManager"
+			]
+		}
+	},
 	"HookHandlers": {
 		"Permissions": {
 			"class": "MediaWiki\\Extension\\GlobalPermissions\\Hooks\\PermissionsHooks",
