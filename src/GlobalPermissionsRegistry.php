@@ -43,7 +43,7 @@ class GlobalPermissionsRegistry {
         $this->wanObjectCache = $wanObjectCache;
     }
 
-    private function getDatabaseConnectionRef( string $name, int $index ): IDatabase {
+    public function getDatabaseConnectionRef( string $name, int $index ): IDatabase {
         return $this->dbLoadBalancerFactory->getMainLB( $name )->getConnection( $index, [], $name );
     }
 
@@ -66,6 +66,14 @@ class GlobalPermissionsRegistry {
         return $restricted;
     }
 
+    public function getQueryConditions( IDatabase $dbr, $userIds, array $shareGroups ): array {
+        return [
+            'ug_user' => $userIds,
+            'ug_group' => $shareGroups,
+            'ug_expiry IS NULL OR ug_expiry >= ' . $dbr->addQuotes( $dbr->timestamp() ),
+        ];
+    }
+
     public function getGroupsForUserId( int $userId ): array {
         $results = [];
 
@@ -86,11 +94,8 @@ class GlobalPermissionsRegistry {
                     return $dbw->newSelectQueryBuilder()
                         ->select( 'ug_group' )
                         ->from( 'user_groups' )
-                        ->where( [
-                            'ug_user' => $userId,
-                            'ug_group' => $shareGroups,
-                            'ug_expiry IS NULL OR ug_expiry >= ' . $dbw->addQuotes( $dbw->timestamp() ),
-                        ] )
+                        ->where( $this->getQueryConditions( $dbw, $userId, $shareGroups ) )
+                        ->caller( __METHOD__ )
                         ->fetchFieldValues();
                 },
                 [

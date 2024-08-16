@@ -1,8 +1,10 @@
 <?php
 namespace MediaWiki\Extension\GlobalPermissions\Hooks;
 
+use MediaWiki\Config\Config;
 use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
 use MediaWiki\Pager\UsersPager;
+use MediaWiki\User\UserGroupMembership;
 use User;
 use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\IReadableDatabase;
@@ -14,13 +16,9 @@ final class PermissionsHooks implements
 	\MediaWiki\Hook\UsersPagerDoBatchLookupsHook,
 	\MediaWiki\Hook\ChangeUserGroupsHook
 {
-	private GlobalPermissionsRegistry $registry;
-
 	public function __construct(
-		GlobalPermissionsRegistry $registry
-	) {
-		$this->registry = $registry;
-	}
+		private GlobalPermissionsRegistry $registry
+	) { }
 
 	/**
 	 * @param User $user User to get groups for
@@ -103,10 +101,32 @@ final class PermissionsHooks implements
 	 * @return bool|void True or no return value to continue or false to abort
 	 */
 	public function onUsersPagerDoBatchLookups( $dbr, $userIds, &$cache, &$groups ) {
-		foreach ( $userIds as $userId ) {
-			// TODO:
+		// We're doing queries locally to optimise this hotpath
+        foreach ( $this->registry->getSources() as $shareDb => $shareGroups ) {
+            $dbr = $this->registry->getDatabaseConnectionRef( $shareDb, DB_REPLICA );
+            $rows = $dbr->newSelectQueryBuilder()
+                ->select( [
+					'ug_user',
+					'ug_group',
+					'ug_expiry',
+				] )
+                ->from( 'user_groups' )
+                ->where( $this->registry->getQueryConditions( $dbr, $userIds, $shareGroups ) )
+				->caller( __METHOD__ )
+				->fetchResultSet();
+			
+			foreach ( $rows as $row ) {
+				$ugm = new UserGroupMembership(
+					(int)$row->ug_user,
+					$row->ug_group,
+					$row->ug_expiry === null ? null : wfTimestamp( TS_MW, $row->ug_expiry )
+				);
+				if ( !$ugm->isExpired() ) {
+					$groups[$row->ug_group] = true;
+					$cache[$row->ug_user][$row->ug_group] = $ugm;
+				}
+			}
 		}
-		return true;
 	}
 
 	/**
