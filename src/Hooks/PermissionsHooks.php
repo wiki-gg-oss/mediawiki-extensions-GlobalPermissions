@@ -82,7 +82,7 @@ final class PermissionsHooks implements
 			$query['conds'][] = "user_groups.ug_group = $group OR " . implode( ' OR ', $conds );
 			// We need to also rewrite the ug_expiry condition
 			foreach ( $query['conds'] as $index => &$cond ) {
-				if ( str_starts_with( $cond, 'ug_expiry' ) ) {
+				if ( is_integer( $index ) && str_starts_with( $cond, 'ug_expiry' ) ) {
 					$query['conds'][] = str_replace( 'ug_expiry', 'user_groups.ug_expiry', $cond );
 					unset( $query['conds'][$index] );
 					break;
