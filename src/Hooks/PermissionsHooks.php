@@ -37,7 +37,7 @@ final class PermissionsHooks implements
 	 * @return bool|void True or no return value to continue or false to abort
 	 */
 	public function onUserIsBot( $user, &$isBot ) {
-		if ( $user->isRegistered() ) {
+		if ( !$isBot && $user->isRegistered() ) {
 			foreach ( $this->registry->getGroupsForUser( $user ) as $group ) {
 				if ( str_contains( $group, '-bot' ) ) {
 					$isBot = true;
