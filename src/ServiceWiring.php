@@ -14,6 +14,7 @@ return [
                 $services->getMainConfig()
             ),
             $services->getDBLoadBalancerFactory(),
+            $services->getReadOnlyMode(),
             $services->getMainWANObjectCache()
         );
     },

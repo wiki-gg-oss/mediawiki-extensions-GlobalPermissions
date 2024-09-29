@@ -9,6 +9,7 @@ use MediaWiki\WikiMap\WikiMap;
 use User;
 use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\LBFactory;
+use Wikimedia\Rdbms\ReadOnlyMode;
 
 class GlobalPermissionsRegistry {
     public const SERVICE_NAME = 'GlobalPermissions.Registry';
@@ -25,26 +26,34 @@ class GlobalPermissionsRegistry {
 
     private const SHARED_CACHE_TTL = 60 * 2;
 
-    /** @var ServiceOptions */
-    private ServiceOptions $options;
-    /** @var LBFactory */
-    private LBFactory $dbLoadBalancerFactory;
-    /** @var WANObjectCache */
-    private WANObjectCache $wanObjectCache;
+    private array $dbReadIndexCache;
 
     public function __construct(
-        ServiceOptions $options,
-        LBFactory $dbLoadBalancerFactory,
-        WANObjectCache $wanObjectCache
+        private ServiceOptions $options,
+        private LBFactory $dbLoadBalancerFactory,
+        private ReadOnlyMode $readOnlyMode,
+        private WANObjectCache $wanObjectCache
     ) {
         $options->assertRequiredOptions( self::CONSTRUCTOR_OPTIONS );
-        $this->options = $options;
-        $this->dbLoadBalancerFactory = $dbLoadBalancerFactory;
-        $this->wanObjectCache = $wanObjectCache;
+        $this->dbReadIndexCache = [];
     }
 
-    public function getDatabaseConnectionRef( string $name, int $index ): IDatabase {
+    private function getDbConnectionRef( string $name, int $index ): IDatabase {
         return $this->dbLoadBalancerFactory->getMainLB( $name )->getConnection( $index, [], $name );
+    }
+
+    public function getReadDbConnectionRef( string $name ): IDatabase {
+        if ( !array_key_exists( $name, $this->dbReadIndexCache ) ) {
+            $index = DB_REPLICA;
+            if (
+                !$this->readOnlyMode->isReadOnly( $name )
+                && $this->dbLoadBalancerFactory->getMainLB( $name )->hasOrMadeRecentPrimaryChanges()
+            ) {
+                $index = DB_PRIMARY;
+            }
+            $this->dbReadIndexCache[$name] = $index;
+        }
+        return $this->getDbConnectionRef( $name, $this->dbReadIndexCache[$name] );
     }
 
     private function makeCacheKey( string $shareName, int $userId ): string {
@@ -90,7 +99,7 @@ class GlobalPermissionsRegistry {
                 $this->makeCacheKey( $shareDb, $userId ),
                 self::SHARED_CACHE_TTL,
                 function ( $old, &$ttl, &$setOpts ) use ( $shareDb, &$shareGroups, $userId ) {
-                    $dbw = $this->getDatabaseConnectionRef( $shareDb, DB_PRIMARY );
+                    $dbw = $this->getReadDbConnectionRef( $shareDb );
                     return $dbw->newSelectQueryBuilder()
                         ->select( 'ug_group' )
                         ->from( 'user_groups' )

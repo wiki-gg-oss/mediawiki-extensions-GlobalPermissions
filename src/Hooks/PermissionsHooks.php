@@ -101,7 +101,7 @@ final class PermissionsHooks implements
 	public function onUsersPagerDoBatchLookups( $dbr, $userIds, &$cache, &$groups ) {
 		// We're doing queries locally to optimise this hotpath
         foreach ( $this->registry->getSources() as $shareDb => $shareGroups ) {
-            $dbr = $this->registry->getDatabaseConnectionRef( $shareDb, DB_REPLICA );
+            $dbr = $this->registry->getReadDbConnectionRef( $shareDb );
             $rows = $dbr->newSelectQueryBuilder()
                 ->select( [
 					'ug_user',
