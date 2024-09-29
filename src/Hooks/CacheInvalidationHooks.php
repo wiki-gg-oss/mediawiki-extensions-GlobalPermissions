@@ -2,7 +2,7 @@
 namespace MediaWiki\Extension\GlobalPermissions\Hooks;
 
 use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
-use User;
+use MediaWiki\User\User;
 
 final class CacheInvalidationHooks implements
     \MediaWiki\User\Hook\UserGroupsChangedHook

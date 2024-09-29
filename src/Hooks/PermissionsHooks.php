@@ -1,12 +1,10 @@
 <?php
 namespace MediaWiki\Extension\GlobalPermissions\Hooks;
 
-use MediaWiki\Config\Config;
 use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
 use MediaWiki\Pager\UsersPager;
+use MediaWiki\User\User;
 use MediaWiki\User\UserGroupMembership;
-use User;
-use Wikimedia\Rdbms\IDatabase;
 use Wikimedia\Rdbms\IReadableDatabase;
 
 final class PermissionsHooks implements
