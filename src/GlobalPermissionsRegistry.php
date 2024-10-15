@@ -1,6 +1,7 @@
 <?php
 namespace MediaWiki\Extension\GlobalPermissions;
 
+use MapCacheLRU;
 use WANObjectCache;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\MainConfigNames;
@@ -25,8 +26,11 @@ class GlobalPermissionsRegistry {
     ];
 
     private const SHARED_CACHE_TTL = 60 * 2;
+    private const PROCESS_CACHE_SIZE = 15;
+    private const PROCESS_CACHE_TTL = WANObjectCache::TTL_PROC_SHORT;
 
     private array $dbReadIndexCache;
+    private MapCacheLRU $processCache;
 
     public function __construct(
         private ServiceOptions $options,
@@ -36,6 +40,7 @@ class GlobalPermissionsRegistry {
     ) {
         $options->assertRequiredOptions( self::CONSTRUCTOR_OPTIONS );
         $this->dbReadIndexCache = [];
+        $this->processCache = new MapCacheLRU( self::PROCESS_CACHE_SIZE );
     }
 
     private function getDbConnectionRef( string $name, int $index ): IDatabase {
@@ -95,23 +100,34 @@ class GlobalPermissionsRegistry {
         
         // Load permissions from databases
         foreach ( $this->options->get( 'GlobalPermissionsDatabases' ) as $shareDb => $shareGroups ) {
-            $results = array_merge( $results, $this->wanObjectCache->getWithSetCallback(
-                $this->makeCacheKey( $shareDb, $userId ),
-                self::SHARED_CACHE_TTL,
-                function ( $old, &$ttl, &$setOpts ) use ( $shareDb, &$shareGroups, $userId ) {
-                    $dbw = $this->getReadDbConnectionRef( $shareDb );
-                    return $dbw->newSelectQueryBuilder()
-                        ->select( 'ug_group' )
-                        ->from( 'user_groups' )
-                        ->where( $this->getQueryConditions( $dbw, $userId, $shareGroups ) )
-                        ->caller( __METHOD__ )
-                        ->fetchFieldValues();
-                },
-                [
-                    // Avoid database stampede
-                    'lockTSE' => 300,
-                ]
-            ) );
+            $cacheKey = $this->makeCacheKey( $shareDb, $userId );
+            $results = array_merge(
+                $results,
+                $this->processCache->getWithSetCallback(
+                    $cacheKey,
+                    function () use ( $cacheKey, $shareDb, &$shareGroups, $userId ) {
+                        return $this->wanObjectCache->getWithSetCallback(
+                            $cacheKey,
+                            self::SHARED_CACHE_TTL,
+                            function ( $old, &$ttl, &$setOpts ) use ( $shareDb, &$shareGroups, $userId ) {
+                                $dbw = $this->getReadDbConnectionRef( $shareDb );
+                                return $dbw->newSelectQueryBuilder()
+                                    ->select( 'ug_group' )
+                                    ->from( 'user_groups' )
+                                    ->where( $this->getQueryConditions( $dbw, $userId, $shareGroups ) )
+                                    ->caller( __METHOD__ )
+                                    ->fetchFieldValues();
+                            },
+                            [
+                                // Avoid database stampede
+                                'lockTSE' => 300,
+                            ]
+                        );
+                    },
+                    1.0,
+                    self::PROCESS_CACHE_TTL
+                )
+            );
         }
 
         sort( $results );
@@ -123,8 +139,11 @@ class GlobalPermissionsRegistry {
     }
 
     public function purgeLocalCacheForUserId( int $userId ): void {
-        $this->wanObjectCache->delete( $this->makeCacheKey( $this->options->get( MainConfigNames::DBname ),
-            $userId ) );
+        $key = $this->makeCacheKey( $this->options->get( MainConfigNames::DBname ), $userId );
+        $this->wanObjectCache->delete( $key );
+        if ( isset( $this->processCache[$key] ) ) {
+            unset( $this->processCache[$key] );
+        }
     }
 
     public function purgeLocalCacheForUser( UserIdentity $user ): void {
