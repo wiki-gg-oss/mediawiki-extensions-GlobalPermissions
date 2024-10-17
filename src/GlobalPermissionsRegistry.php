@@ -141,9 +141,7 @@ class GlobalPermissionsRegistry {
     public function purgeLocalCacheForUserId( int $userId ): void {
         $key = $this->makeCacheKey( $this->options->get( MainConfigNames::DBname ), $userId );
         $this->wanObjectCache->delete( $key );
-        if ( isset( $this->processCache[$key] ) ) {
-            unset( $this->processCache[$key] );
-        }
+        $this->processCache->clear( [ $key ] );
     }
 
     public function purgeLocalCacheForUser( UserIdentity $user ): void {
