@@ -2,14 +2,13 @@
 namespace MediaWiki\Extension\GlobalPermissions;
 
 use MapCacheLRU;
-use WANObjectCache;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\MainConfigNames;
 use MediaWiki\User\UserIdentity;
 use MediaWiki\WikiMap\WikiMap;
-use User;
+use Wikimedia\ObjectCache\WANObjectCache;
+use Wikimedia\Rdbms\IConnectionProvider;
 use Wikimedia\Rdbms\IDatabase;
-use Wikimedia\Rdbms\LBFactory;
 use Wikimedia\Rdbms\ReadOnlyMode;
 
 class GlobalPermissionsRegistry {
@@ -33,10 +32,10 @@ class GlobalPermissionsRegistry {
     private MapCacheLRU $processCache;
 
     public function __construct(
-        private ServiceOptions $options,
-        private LBFactory $dbLoadBalancerFactory,
-        private ReadOnlyMode $readOnlyMode,
-        private WANObjectCache $wanObjectCache
+        private readonly ServiceOptions $options,
+        private readonly IConnectionProvider $iConnectionProvider,
+        private readonly ReadOnlyMode $readOnlyMode,
+        private readonly WANObjectCache $wanObjectCache
     ) {
         $options->assertRequiredOptions( self::CONSTRUCTOR_OPTIONS );
         $this->dbReadIndexCache = [];

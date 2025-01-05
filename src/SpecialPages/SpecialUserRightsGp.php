@@ -3,7 +3,6 @@ namespace MediaWiki\Extension\GlobalPermissions\SpecialPages;
 
 use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
 use MediaWiki\Html\Html;
-use MediaWiki\Pager\UsersPager;
 use MediaWiki\Specials\SpecialUserRights;
 use MediaWiki\User\ActorStoreFactory;
 use MediaWiki\User\UserFactory;
@@ -13,9 +12,6 @@ use MediaWiki\User\UserIdentity;
 use MediaWiki\User\UserNamePrefixSearch;
 use MediaWiki\User\UserNameUtils;
 use MediaWiki\Watchlist\WatchlistManager;
-use User;
-use Wikimedia\Rdbms\IDatabase;
-use Wikimedia\Rdbms\IReadableDatabase;
 
 class SpecialUserRightsGp extends SpecialUserRights {
 	/**

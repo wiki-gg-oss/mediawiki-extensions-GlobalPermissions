@@ -15,7 +15,7 @@ final class PermissionsHooks implements
 	\MediaWiki\Hook\ChangeUserGroupsHook
 {
 	public function __construct(
-		private GlobalPermissionsRegistry $registry
+		private readonly GlobalPermissionsRegistry $registry
 	) { }
 
 	/**

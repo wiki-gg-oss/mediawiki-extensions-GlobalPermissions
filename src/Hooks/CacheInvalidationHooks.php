@@ -3,17 +3,14 @@ namespace MediaWiki\Extension\GlobalPermissions\Hooks;
 
 use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
 use MediaWiki\User\User;
+use MediaWiki\User\UserGroupMembership;
 
 final class CacheInvalidationHooks implements
     \MediaWiki\User\Hook\UserGroupsChangedHook
 {
-	private GlobalPermissionsRegistry $registry;
-
 	public function __construct(
-		GlobalPermissionsRegistry $registry
-	) {
-		$this->registry = $registry;
-	}
+		private readonly GlobalPermissionsRegistry $registry
+	) { }
 
     /**
 	 * @param User $user User whose groups changed
