@@ -7,8 +7,8 @@ use MediaWiki\MainConfigNames;
 use MediaWiki\User\UserIdentity;
 use MediaWiki\WikiMap\WikiMap;
 use Wikimedia\ObjectCache\WANObjectCache;
-use Wikimedia\Rdbms\IConnectionProvider;
 use Wikimedia\Rdbms\IDatabase;
+use Wikimedia\Rdbms\LBFactory;
 use Wikimedia\Rdbms\ReadOnlyMode;
 
 class GlobalPermissionsRegistry {
@@ -33,7 +33,7 @@ class GlobalPermissionsRegistry {
 
     public function __construct(
         private readonly ServiceOptions $options,
-        private readonly IConnectionProvider $iConnectionProvider,
+        private readonly LBFactory $dbLoadBalancerFactory,
         private readonly ReadOnlyMode $readOnlyMode,
         private readonly WANObjectCache $wanObjectCache
     ) {
@@ -51,7 +51,7 @@ class GlobalPermissionsRegistry {
             $index = DB_REPLICA;
             if (
                 !$this->readOnlyMode->isReadOnly( $name )
-                && $this->dbLoadBalancerFactory->getMainLB( $name )->hasOrMadeRecentPrimaryChanges()
+                && $this->dbLoadBalancerFactory->hasOrMadeRecentPrimaryChanges()
             ) {
                 $index = DB_PRIMARY;
             }

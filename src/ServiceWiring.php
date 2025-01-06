@@ -13,7 +13,7 @@ return [
                 GlobalPermissionsRegistry::CONSTRUCTOR_OPTIONS,
                 $services->getMainConfig()
             ),
-            $services->getConnectionProvider(),
+            $services->getDBLoadBalancerFactory(),
             $services->getReadOnlyMode(),
             $services->getMainWANObjectCache()
         );
