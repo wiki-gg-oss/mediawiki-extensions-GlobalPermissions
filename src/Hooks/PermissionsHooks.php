@@ -5,7 +5,9 @@ use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
 use MediaWiki\Pager\UsersPager;
 use MediaWiki\User\User;
 use MediaWiki\User\UserGroupMembership;
+use Wikimedia\Rdbms\IExpression;
 use Wikimedia\Rdbms\IReadableDatabase;
+use Wikimedia\Rdbms\OrExpressionGroup;
 
 final class PermissionsHooks implements
     \MediaWiki\User\Hook\UserEffectiveGroupsHook,
@@ -55,7 +57,9 @@ final class PermissionsHooks implements
 			return;
 		}
 
-		$group = $pager->getDatabase()->addQuotes( $pager->requestedGroup );
+		$dbr = $pager->getDatabase();
+
+		$group = $dbr->addQuotes( $pager->requestedGroup );
 		$conds = [];
 
 		foreach ( $this->registry->getSources() as $sourceDb => $info ) {
@@ -79,9 +83,17 @@ final class PermissionsHooks implements
 			unset( $query['conds']['ug_group'] );
 			$query['conds'][] = "user_groups.ug_group = $group OR " . implode( ' OR ', $conds );
 			// We need to also rewrite the ug_expiry condition
-			foreach ( $query['conds'] as $index => &$cond ) {
-				if ( is_integer( $index ) && str_starts_with( $cond, 'ug_expiry' ) ) {
-					$query['conds'][] = str_replace( 'ug_expiry', 'user_groups.ug_expiry', $cond );
+			foreach ( $query['conds'] as $index => $cond ) {
+				// Get the SQL from this expression
+				$condsql = $cond;
+				if ( $cond instanceof IExpression ) {
+					$condsql = $cond->toSql( $dbr );
+				} else {
+					$condsql = $cond;
+				}
+
+				if ( is_integer( $index ) && str_starts_with( $condsql, 'ug_expiry' ) ) {
+					$query['conds'][] = str_replace( 'ug_expiry', 'user_groups.ug_expiry', $condsql );
 					unset( $query['conds'][$index] );
 					break;
 				}
