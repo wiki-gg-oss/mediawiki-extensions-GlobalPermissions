@@ -92,7 +92,7 @@ final class PermissionsHooks implements
 					$condsql = $cond;
 				}
 
-				if ( is_integer( $index ) && str_starts_with( $condsql, 'ug_expiry' ) ) {
+				if ( is_integer( $index ) && str_contains( $condsql, 'ug_expiry' ) ) {
 					$query['conds'][] = str_replace( 'ug_expiry', 'user_groups.ug_expiry', $condsql );
 					unset( $query['conds'][$index] );
 					break;
