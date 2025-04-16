@@ -5,6 +5,7 @@ use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
 use MediaWiki\Pager\UsersPager;
 use MediaWiki\User\User;
 use MediaWiki\User\UserGroupMembership;
+use MediaWiki\WikiMap\WikiMap;
 use Wikimedia\Rdbms\IExpression;
 use Wikimedia\Rdbms\IReadableDatabase;
 use Wikimedia\Rdbms\OrExpressionGroup;
@@ -14,7 +15,8 @@ final class PermissionsHooks implements
 	\MediaWiki\User\Hook\UserIsBotHook,
 	\MediaWiki\Hook\SpecialListusersQueryInfoHook,
 	\MediaWiki\Hook\UsersPagerDoBatchLookupsHook,
-	\MediaWiki\Hook\ChangeUserGroupsHook
+	\MediaWiki\Hook\ChangeUserGroupsHook,
+	\MediaWiki\Extension\GlobalPermissions\Internal\WggSpecialStatisticsGetSkipGroupsHook
 {
 	public function __construct(
 		private readonly GlobalPermissionsRegistry $registry
@@ -151,5 +153,16 @@ final class PermissionsHooks implements
 	 */
 	public function onChangeUserGroups( $performer, $user, &$add, &$remove ) {
 		$add = array_diff( $add, $this->registry->getRestrictedGroups() );
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+    public function onWggSpecialStatisticsGetSkipGroups( array &$results ): void {
+		$localGroups = $this->registry->getSources()[WikiMap::getCurrentWikiId()] ?? [];
+		$results = [
+			...$results,
+			...array_diff( $this->registry->getRestrictedGroups(), $localGroups ),
+		];
 	}
 }

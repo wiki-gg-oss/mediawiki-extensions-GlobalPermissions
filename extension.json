@@ -61,7 +61,8 @@
 		"UserGroupsChanged": "CacheInvalidation",
 		"SpecialListusersQueryInfo": "Permissions",
 		"UsersPagerDoBatchLookups": "Permissions",
-		"ChangeUserGroups": "Permissions"
+		"ChangeUserGroups": "Permissions",
+		"WggSpecialStatisticsGetSkipGroups": "Permissions"
 	},
 	"config_prefix": "wgGlobalPermissions",
 	"config": {
