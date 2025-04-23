@@ -53,6 +53,12 @@
 			"services": [
 				"GlobalPermissions.Registry"
 			]
+		},
+		"specials": {
+			"class": "MediaWiki\\Extension\\GlobalPermissions\\Hooks\\SpecialPagesHandler",
+			"services": [
+				"GlobalPermissions.Registry"
+			]
 		}
 	},
 	"Hooks": {
@@ -62,7 +68,8 @@
 		"SpecialListusersQueryInfo": "Permissions",
 		"UsersPagerDoBatchLookups": "Permissions",
 		"ChangeUserGroups": "Permissions",
-		"WggSpecialStatisticsGetSkipGroups": "Permissions"
+		"GetPreferences": "specials",
+		"WggSpecialStatisticsGetSkipGroups": "specials"
 	},
 	"config_prefix": "wgGlobalPermissions",
 	"config": {
