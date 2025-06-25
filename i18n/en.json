@@ -6,5 +6,6 @@
     },
     "extglobalpermissions-desc": "Enables global rights management through record sharing with selected wikis.",
     "extglobalpermissions-globalmemberof": "Network-wide member of:",
-    "extglobalpermissions-prefs-globalmemberof": "Network-wide member of groups:"
+    "extglobalpermissions-prefs-globalmemberof": "Network-wide member of groups:",
+    "extglobalpermissions-userrights-restricted-group": "(global group)"
 }

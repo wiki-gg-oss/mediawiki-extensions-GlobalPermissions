@@ -69,7 +69,8 @@
 		"UsersPagerDoBatchLookups": "Permissions",
 		"ChangeUserGroups": "Permissions",
 		"GetPreferences": "specials",
-		"WggSpecialStatisticsGetSkipGroups": "specials"
+		"WggSpecialStatisticsGetSkipGroups": "specials",
+		"SpecialUserRightsChangeableGroups": "Permissions"
 	},
 	"config_prefix": "wgGlobalPermissions",
 	"config": {

@@ -3,8 +3,10 @@ namespace MediaWiki\Extension\GlobalPermissions\Hooks;
 
 use MediaWiki\Extension\GlobalPermissions\GlobalPermissionsRegistry;
 use MediaWiki\Pager\UsersPager;
+use MediaWiki\Permissions\Authority;
 use MediaWiki\User\User;
 use MediaWiki\User\UserGroupMembership;
+use MediaWiki\User\UserIdentity;
 use Wikimedia\Rdbms\IExpression;
 use Wikimedia\Rdbms\IReadableDatabase;
 
@@ -14,6 +16,8 @@ final class PermissionsHooks implements
 	\MediaWiki\Hook\SpecialListusersQueryInfoHook,
 	\MediaWiki\Hook\UsersPagerDoBatchLookupsHook,
 	\MediaWiki\Hook\ChangeUserGroupsHook
+// The following interface is also implemented, but not available before 1.45:
+//	\MediaWiki\Hook\SpecialUserRightsChangeableGroupsHook
 {
 	public function __construct(
 		private readonly GlobalPermissionsRegistry $registry
@@ -150,5 +154,35 @@ final class PermissionsHooks implements
 	 */
 	public function onChangeUserGroups( $performer, $user, &$add, &$remove ) {
 		$add = array_diff( $add, $this->registry->getRestrictedGroups() );
+	}
+
+	/**
+	 * This hook is called on checking changeable groups in SpecialUserRights.
+	 *
+	 * Allow extensions to specify groups that the performing user may not add for this target user,
+	 * which they would usually be allowed to add, according to the AddGroups config.
+	 *
+	 * @param Authority $authority The user performing the group change
+	 * @param UserIdentity $target The target user whose groups may be changed. This could be a user
+	 *   from an external wiki.
+	 * @param array $addableGroups Array Names of groups that the performer is allowed to add
+	 * @param array &$unaddableGroups Map of groups that may not be added to message keys explaining
+	 *   why they may not be added, e.g. [ 'sysop' => 'sysop-requirements-not-met' ]. This only contains
+	 *   groups that the performer would otherwise be allowed to add.
+	 * @return void This hook must not abort, it must return no value
+	 */
+	public function onSpecialUserRightsChangeableGroups(
+		Authority $authority,
+		UserIdentity $target,
+		array $addableGroups,
+		array &$unaddableGroups
+	): void {
+		$unaddableGroups = [
+			...$unaddableGroups,
+			...array_fill_keys(
+				array_intersect( $this->registry->getRestrictedGroups(), $addableGroups ),
+				'extglobalpermissions-userrights-restricted-group'
+			),
+		];
 	}
 }
