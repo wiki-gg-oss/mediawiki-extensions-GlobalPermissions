@@ -3,12 +3,12 @@
 	"version": "1.6.0",
 
 	"author": [
-		"wiki.gg development",
+		"wiki.gg development team",
 		"alex4401 <alex@wiki.gg>"
 	],
 	"url": "https://github.com/alex4401/mediawiki-extensions-GlobalPermissions.git",
 	"descriptionmsg": "extglobalpermissions-desc",
-	"license-name": "Proprietary",
+	"license-name": "GPL-3.0-or-later",
 	"type": "wikifarm",
 	"requires": {
 		"MediaWiki": ">= 1.43.0",
